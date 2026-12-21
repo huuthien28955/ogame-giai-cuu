@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nhiệm vụ giải cứu - Đỗ Hữu Thiện</title>
+<style>
+:root{--bg:#080d16;--panel:#111c2b;--line:#30445b;--red:#ff465d;--cyan:#52e6ef;--green:#62e6a5;--muted:#a8b7c9}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:18px;background:radial-gradient(circle at 50% 0,#20364b,#080d16 60%);color:#edf5ff;font-family:Arial,sans-serif;display:grid;place-items:center}
+.game{width:min(820px,100%);background:#0e1826;border:1px solid #344b63;border-radius:22px;padding:22px;box-shadow:0 18px 70px #0009}
+header{text-align:center}h1{margin:0;color:var(--red);font-size:clamp(25px,5vw,38px);letter-spacing:1px}.subtitle{color:var(--muted);margin:8px 0 18px}
+.stats{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}.stat{background:#07111d;border:1px solid var(--line);padding:10px 16px;border-radius:12px;color:var(--muted)}.stat strong{color:#fff}
+.timer{font-size:clamp(34px,8vw,54px);font-weight:900;letter-spacing:3px;color:var(--red);text-align:center;margin:18px 0 8px;text-shadow:0 0 18px #ff465d88}
+.timer.safe{color:var(--green);text-shadow:0 0 18px #62e6a588}
+.console{background:linear-gradient(145deg,#101d2c,#09121e);border:1px solid #3b536c;border-radius:17px;padding:20px;margin-top:15px}
+.console-top{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;color:var(--muted);font-size:13px}
+.lights{display:flex;gap:7px}.light{width:10px;height:10px;border-radius:50%;background:#42566a}.light.on{background:var(--red);box-shadow:0 0 12px var(--red)}
+h2{font-size:20px;margin:18px 0 8px}.desc{color:var(--muted);line-height:1.55;margin:0}
+.prompt{margin:18px 0 10px;text-align:center;font-weight:bold;color:var(--cyan)}
+.clue{display:flex;justify-content:center;gap:10px;min-height:56px;align-items:center;flex-wrap:wrap}
+.token{width:54px;height:54px;display:grid;place-items:center;border-radius:12px;border:1px solid #47647f;background:#172a40;font-size:25px}
+.choices{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:15px}
+.choice{min-height:64px;border:1px solid #47647f;border-radius:13px;background:#16283c;color:white;font-size:25px;cursor:pointer;transition:.15s}
+.choice:hover:not(:disabled){border-color:var(--cyan);transform:translateY(-2px);background:#1b3c53}
+.choice:disabled{opacity:.4;cursor:not-allowed}
+.message{min-height:28px;text-align:center;margin:16px 0 4px;color:var(--cyan);font-weight:bold}
+.actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:14px}
+button.action{padding:12px 19px;border:0;border-radius:11px;background:var(--cyan);color:#06151d;font-weight:bold;cursor:pointer}
+button.secondary{background:#263b52;color:#edf5ff}
+.overlay{margin-top:15px;padding:18px;border-radius:14px;background:#091522;border:1px solid var(--line);text-align:center}
+.overlay h2{margin:0 0 8px}.hidden{display:none}
+footer{text-align:center;color:#8296ad;font-size:12px;line-height:1.7;margin-top:18px}
+@media(max-width:480px){.game{padding:15px}.choices{grid-template-columns:repeat(2,1fr)}.choice{min-height:58px}}
+</style>
+</head>
+<body>
+<main class="game">
+<header>
+<h1>🚨 NHIỆM VỤ GIẢI CỨU</h1>
+<p class="subtitle">Trò chơi giải đố hư cấu • Không mô phỏng thiết bị nổ thật</p>
+<div class="stats">
+ <div class="stat">Màn chơi: <strong id="level">1/3</strong></div>
+ <div class="stat">Điểm: <strong id="score">0</strong></div>
+ <div class="stat">Lỗi: <strong id="errors">0</strong></div>
+</div>
+</header>
+<div class="timer" id="timer">01:00</div>
+<section class="console" id="console">
+ <div class="console-top"><span>TRẠNG THÁI HỆ THỐNG: <b id="state">CHỜ KHỞI ĐỘNG</b></span><div class="lights"><i class="light on"></i><i class="light"></i><i class="light"></i></div></div>
+ <h2 id="title">Bảng điều khiển mô phỏng</h2>
+ <p class="desc" id="description">Bạn đang tham gia một thử thách giải đố trong phòng mô phỏng. Hãy ghi nhớ chuỗi biểu tượng xuất hiện rồi chọn lại đúng thứ tự trước khi hết giờ.</p>
+ <div class="prompt" id="prompt">Nhấn “Bắt đầu nhiệm vụ” để chơi.</div>
+ <div class="clue" id="clue"></div>
+ <div class="choices" id="choices"></div>
+ <div class="message" id="message" role="status">Sẵn sàng chưa?</div>
+ <div class="actions">
+  <button class="action" id="start">Bắt đầu nhiệm vụ</button>
+  <button class="action secondary" id="restart">Chơi lại</button>
+ </div>
+</section>
+<section class="overlay hidden" id="result">
+ <h2 id="resultTitle"></h2>
+ <p id="resultText" class="desc"></p>
+ <div class="actions"><button class="action" id="playAgain">Chơi lại từ đầu</button></div>
+</section>
+<footer>
+Tác giả: Đỗ Hữu Thiện • Lớp IT26M<br>
+Học phần Lập trình Web • Giảng viên: thầy Hoàng Quốc Tuấn
+</footer>
+</main>
+<script>
+const symbols=["◆","●","▲","✦","⬟","✚","☼","⬢"];
+let level=1,score=0,errors=0,time=60,target=[],chosen=[],active=false,clock=null,locked=false;
+const el=id=>document.getElementById(id);
+function showStats(){el("level").textContent=level+"/3";el("score").textContent=score;el("errors").textContent=errors;}
+function showTime(){const m=String(Math.floor(time/60)).padStart(2,"0"),s=String(time%60).padStart(2,"0");el("timer").textContent=m+":"+s;el("timer").classList.toggle("safe",time>30);}
+function stopClock(){if(clock){clearInterval(clock);clock=null;}}
+function finish(win){
+ active=false;locked=true;stopClock();el("console").classList.add("hidden");el("result").classList.remove("hidden");
+ el("resultTitle").textContent=win?"🎉 NHIỆM VỤ HOÀN THÀNH!":"⏱ HẾT THỜI GIAN!";
+ el("resultText").textContent=win?"Bạn đã vượt qua cả 3 màn giải đố và ổn định lõi mô phỏng. Tổng điểm: "+score+".":"Thời gian đã kết thúc. Bạn đạt "+score+" điểm. Hãy thử lại nhé!";
+}
+function startClock(){stopClock();clock=setInterval(()=>{if(!active)return;time--;showTime();if(time<=0)finish(false);},1000);}
+function newRound(){
+ locked=false;chosen=[];target=[];const count=level+2;
+ for(let i=0;i<count;i++)target.push(symbols[Math.floor(Math.random()*symbols.length)]);
+ el("level").textContent=level+"/3";el("title").textContent="Màn "+level+" — Khôi phục chuỗi năng lượng";
+ el("description").textContent="Ghi nhớ các biểu tượng đang hiển thị. Khi chúng ẩn đi, hãy chọn lại đúng thứ tự. Đây là câu đố ghi nhớ hoàn toàn hư cấu.";
+ el("prompt").textContent="GHI NHỚ CHUỖI BIỂU TƯỢNG";
+ el("clue").innerHTML="";target.forEach(s=>{const d=document.createElement("div");d.className="token";d.textContent=s;el("clue").appendChild(d);});
+ el("choices").innerHTML="";
+ [...symbols].sort(()=>Math.random()-.5).forEach(s=>{const b=document.createElement("button");b.className="choice";b.textContent=s;b.title="Chọn biểu tượng "+s;b.onclick=()=>pick(s,b);el("choices").appendChild(b);});
+ el("message").textContent="Hãy quan sát chuỗi trong 3 giây...";
+ [...el("choices").children].forEach(b=>b.disabled=true);
+ setTimeout(()=>{if(!active)return;el("clue").innerHTML="";el("prompt").textContent="CHỌN LẠI ĐÚNG THỨ TỰ";el("message").textContent="Chọn "+count+" biểu tượng theo đúng thứ tự.";[...el("choices").children].forEach(b=>b.disabled=false);},3000);
+ showStats();
+}
+function pick(s,b){
+ if(!active||locked||chosen.length>=target.length||b.disabled)return;
+ chosen.push(s);b.disabled=true;b.style.borderColor="#52e6ef";b.style.background="#145066";
+ if(chosen.length===target.length){
+  locked=true;
+  const ok=chosen.every((v,i)=>v===target[i]);
+  if(ok){score+=level*100;el("state").textContent="ỔN ĐỊNH";el("message").textContent="Chính xác! Màn chơi đã hoàn thành.";showStats();
+   setTimeout(()=>{if(level===3){finish(true);}else{level++;newRound();el("state").textContent="ĐANG HOẠT ĐỘNG";}},900);
+  }else{errors++;time=Math.max(0,time-7);showTime();showStats();el("state").textContent="CẦN THỬ LẠI";el("message").textContent="Chuỗi chưa chính xác! Bị trừ 7 giây. Thử lại màn này.";setTimeout(()=>{if(active){[...el("choices").children].forEach(x=>{x.disabled=false;x.style.borderColor="";x.style.background="";});chosen=[];locked=false;}},800);if(time<=0)setTimeout(()=>finish(false),800);}
+ }
+}
+function begin(){
+ level=1;score=0;errors=0;time=60;active=true;locked=false;el("result").classList.add("hidden");el("console").classList.remove("hidden");el("state").textContent="ĐANG HOẠT ĐỘNG";showTime();startClock();newRound();
+}
+el("start").onclick=begin;el("restart").onclick=begin;el("playAgain").onclick=begin;showStats();showTime();
+</script>
+</body>
+</html>
